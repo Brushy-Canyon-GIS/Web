@@ -6,7 +6,7 @@ __pycache__/
 *.db
 *.sqlite3
 *.log
-.env*
+.env
 venv/
 env/
 venv/
@@ -23,6 +23,7 @@ yarn-debug.log*
 yarn-error.log*
 package-lock.json
 .env
+.env.local
 .env.development.local
 .env.test.local
 .env.production.local
