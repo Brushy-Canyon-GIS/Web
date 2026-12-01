@@ -1,0 +1,115 @@
+/* Styles for the splash page (SplashPage.tsx / SplashMap.tsx).
+   All class names are prefixed "splash-" so they don't collide with App.css / index.css.
+   Colours (other than text) come from the current site for now: page background #b9b2b2 (index.css),
+   dark text #333 (App.css). */
+
+.splash-page {
+  display: block;
+  min-height: 100vh;
+  color: #222;
+}
+
+/* Banner band: same image and title style as the Outcrop Analog Nav bar. */
+.splash-hero {
+  background-size: cover;
+  background-position: center;
+  padding: 2.5rem 2rem;
+  font-family: Verdana, Helvetica, sans-serif;
+  color: white;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+/* "h1" is scoped under .splash-page to beat the global h1 size in index.css. */
+.splash-page .splash-title {
+  margin: 0;
+  font-size: 2.6rem;
+  line-height: 1.15;
+}
+
+.splash-subtitle {
+  margin: 0.75rem 0 0;
+  font-size: 1.2rem;
+}
+
+.splash-content {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+/* Row of headline statistics (placeholders) */
+.splash-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2.5rem;
+}
+
+.splash-stat-value {
+  font-size: 2.6rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #1a1a1a;
+}
+
+.splash-stat-label {
+  font-size: 1.1rem;
+  color: #333;
+}
+
+/* Two columns: map (left) and chart (right) */
+.splash-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem;
+}
+
+@media (max-width: 900px) {
+  .splash-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+.splash-panel {
+  /* Lets the Mapbox canvas shrink inside the grid cell */
+  min-width: 0;
+}
+
+.splash-heading {
+  margin: 0 0 0.75rem;
+  font-size: 1.5rem;
+  color: #1a1a1a;
+}
+
+.splash-caption {
+  margin: 0.75rem 0 0;
+  font-size: 0.85rem;
+  color: #444;
+}
+
+/* Explicit map size with aspect ratio to keep it as a wide world view. */
+.splash-map {
+  width: 100%;
+  aspect-ratio: 5 / 2;
+  min-height: 260px;
+  border-radius: 8px;
+  overflow: hidden;
+  background-color: #e8e6e3;
+}
+
+/* Dashed box marking where the mockup's chart will go
+   TODO: Replace this */
+.splash-chart-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 5 / 2;
+  min-height: 260px;
+  box-sizing: border-box;
+  border: 2px dashed #6b6666;
+  border-radius: 8px;
+  background-color: rgba(255, 255, 255, 0.25);
+  color: #333;
+  font-size: 1.1rem;
+}

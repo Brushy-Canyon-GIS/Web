@@ -8,9 +8,14 @@ import SignUpForm from './components/SignUpForm';
 import SignInForm from './components/SignInForm';
 import { AdminUsersPanel } from './components/admin/AdminUsersPanel';
 import { AuthProvider } from './contexts/AuthContext';
+import SplashPage from './components/SplashPage';
+import { OUTCROP_ANALOG_PATH } from './constants/routes';
 
 const router = createBrowserRouter([
-  { path: '/', element: <App /> },
+  // New splash page. The existing (Brushy Canyon) map page moved from '/' to OUTCROP_ANALOG_PATH.
+  // Trailing '/*' so App's nested <Routes> keep working under that path.
+  { path: '/', element: <SplashPage /> },
+  { path: `${OUTCROP_ANALOG_PATH}/*`, element: <App /> },
   { path: '/About', element: <About />},
   { path: '/signin', element: <SignInForm /> },
   { path: '/signup', element: <SignUpForm /> },
