@@ -1,6 +1,6 @@
 # Backend README
 
-# AWS EC2 Instance
+## AWS EC2 Instance
 
 ### Prerequisites  
  - Account on the AWS Instance (Provided by Dr. Jobe)

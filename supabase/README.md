@@ -1,6 +1,6 @@
 # Supabase README
 
-# Creating seed.sql (For local Supabase setup)
+## Creating seed.sql (For local Supabase setup)
 
 Disclaimer: There may be other methods of accomplishing a backup of the live DB to get a seed.sql, this is just one verified method
 
@@ -8,6 +8,7 @@ Disclaimer: There may be other methods of accomplishing a backup of the live DB 
  - DBeaver (Database/SQL viewing application)
  - Live DB Password 
     - On live EC2, password lives in /home/ubuntu/geology-backend/backend/.env
+        - See `backend/README.md` for instruction on how to SSH into the live EC2
     - DATABASE_URL=postgresql://postgres.iwyygcmgtjrclhyykapf:`<password>`@aws-1-us-east-1.pooler.supabase.com:6543/postgres
 
 ### Seed.sql
