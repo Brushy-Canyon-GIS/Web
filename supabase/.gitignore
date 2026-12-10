@@ -8,4 +8,4 @@
 .env.*.local
 
 # db Files
-seed.sql
+seed*.sql

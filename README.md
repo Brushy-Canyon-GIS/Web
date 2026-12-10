@@ -85,21 +85,9 @@ These steps are the same on Windows, Mac and Linux unless a specific step says o
 
 ### 1. Get the Code and the Seed File
 
-Clone the repo and check out your branch. Put `seed.sql` in the `supabase/` folder (`supabase/seed.sql`). It is already gitignored.
+See `supabase/README.md` for instructions on how to generate a seed.sql. Once one is generated it can be shared between the team.  The `seed.sql` is part of the `.gitignore` and should not be pushed to GitHub (it contains private data).
 
-> **TODO (Aidan):** Add instructions here for generating `seed.sql` or point to `supabase/Readme.md` if you prefer. Until then, get a copy of `seed.sql` from the shared team folder.
-
-`seed.sql` is also a good file to edit if you want to test parts of the database (new users, new tables, and so on).
-
-> **TODO (Aidan):** Remove or relocate the following step if your documentation will cover it.
-
-Open `supabase/seed.sql`, find the line `CREATE SCHEMA public;` (it is around line 27), and change it to:
-
-```sql
-CREATE SCHEMA IF NOT EXISTS public;
-```
-
-The local database already has a `public` schema, so without this change `db reset` stops with `schema "public" already exists`.
+Clone the repo and check out your branch. Put `seed.sql` in the `supabase/` folder (`supabase/seed.sql`).
 
 ### 2. Supabase Configuration
 
@@ -135,9 +123,7 @@ ENABLE_CORS=1
 
 `ENABLE_CORS=1` is needed for local development. In production nginx adds the CORS headers, and the app's own CORS middleware is off so the browser does not get the header twice. Locally there is no nginx, so this flag turns the middleware on.
 
-> **TODO (Aidan):** this was my understanding of TILE_VERSION (I'm not using it), but if it is needed for Linux, make that clearer.
-
-`TILE_VERSION` is an optional extra line. It is the version number in the raster tile URLs and defaults to `1`. Set it (for example `TILE_VERSION=3`) only if you need to bypass cached tiles.
+`TILE_VERSION` is an optional extra line. It is the version number in the raster tile URLs and defaults to `1`. Set it (for example `TILE_VERSION=3`) only if you need to bypass/invalidate cached tiles (see `backend/app/routers/tiles.py` for more details).
 
 Then, from `backend/`, create the virtual environment, install the dependencies, and start the server:
 
