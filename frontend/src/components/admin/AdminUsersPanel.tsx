@@ -1,26 +1,62 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { APP_ROLES } from '../../types/rbac';
+import { NEVER_EXPIRES } from '../../types/rbac';
 import type { AdminUserRow, AppRole } from '../../types/rbac';
 import { fetchAdminUsers, updateUserAccess } from '../../utils/adminUsers';
+import { OrganizationsPanel } from './OrganizationsPanel';
 import { UserRoleEditorModal } from './UserRoleEditorModal';
 
+/**
+ * Describes when a paid user's access ends.
+ * The date comes from the database (effective_expires_at):
+ * the user's individual override if present or their organization's date.
+ * `source` displays which.
+ */
 function formatPaidExpiration(user: AdminUserRow): {
   label: string;
   isExpired: boolean;
+  source: string;
 } {
   if (user.role !== 'paid_user') {
-    return { label: 'N/A', isExpired: false };
+    return { label: 'N/A', isExpired: false, source: '' };
   }
-  if (!user.expires_at) {
-    return { label: 'Never', isExpired: false };
+  if (!user.effective_expires_at) {
+    return { label: 'Never', isExpired: false, source: '' };
   }
-  const date = new Date(user.expires_at);
+  const source = user.override_expires_at ? 'individual override' : 'organization';
+  if (user.effective_expires_at === NEVER_EXPIRES) {
+    return { label: 'Never', isExpired: false, source };
+  }
+  const date = new Date(user.effective_expires_at);
   const isExpired = date.getTime() <= Date.now();
   return {
     label: date.toLocaleString(),
     isExpired,
+    source,
   };
+}
+
+/**
+ * What a user can actually do.
+ * Worked out from the stored role plus the expiration date, so a paid user whose
+ * organization has expired reads "Expired" rather than "paid_user",
+ * and goes back to "Active" on its own if the date is extended.
+ */
+type AccessStatus = 'administrator' | 'active' | 'expired' | 'no_access';
+
+const ACCESS_STATUSES: AccessStatus[] = ['administrator', 'active', 'expired', 'no_access'];
+
+const ACCESS_LABELS: Record<AccessStatus, string> = {
+  administrator: 'Administrator',
+  active: 'Active',
+  expired: 'Expired',
+  no_access: 'No access',
+};
+
+function getAccessStatus(user: AdminUserRow): AccessStatus {
+  if (user.role === 'administrator') return 'administrator';
+  if (user.role === 'free_user') return 'no_access';
+  return formatPaidExpiration(user).isExpired ? 'expired' : 'active';
 }
 
 export const AdminUsersPanel: React.FC = () => {
@@ -30,7 +66,7 @@ export const AdminUsersPanel: React.FC = () => {
   const [toast, setToast] = useState<string | null>(null);
 
   const [search, setSearch] = useState<string>('');
-  const [roleFilter, setRoleFilter] = useState<'all' | AppRole>('all');
+  const [accessFilter, setAccessFilter] = useState<'all' | AccessStatus>('all');
   const [selectedUser, setSelectedUser] = useState<AdminUserRow | null>(null);
 
   const loadUsers = useCallback(async () => {
@@ -53,15 +89,16 @@ export const AdminUsersPanel: React.FC = () => {
   const filteredUsers = useMemo(() => {
     const q = search.trim().toLowerCase();
     return users.filter((u) => {
-      const matchesRole = roleFilter === 'all' || u.role === roleFilter;
+      const matchesAccess = accessFilter === 'all' || getAccessStatus(u) === accessFilter;
       const matchesQuery =
         !q ||
         (u.email?.toLowerCase().includes(q) ?? false) ||
         (u.full_name?.toLowerCase().includes(q) ?? false) ||
+        (u.organization_name?.toLowerCase().includes(q) ?? false) ||
         u.id.toLowerCase().includes(q);
-      return matchesRole && matchesQuery;
+      return matchesAccess && matchesQuery;
     });
-  }, [users, search, roleFilter]);
+  }, [users, search, accessFilter]);
 
   const handleSaveRole = async (payload: {
     userId: string;
@@ -72,10 +109,9 @@ export const AdminUsersPanel: React.FC = () => {
       userId: payload.userId,
       role: payload.role,
       expiresAt: payload.role === 'paid_user' ? payload.expiresAt : null,
-      fullName: null,
     });
     await loadUsers();
-    setToast('User role updated.');
+    setToast('User access updated.');
     setTimeout(() => setToast(null), 3000);
   };
 
@@ -84,9 +120,9 @@ export const AdminUsersPanel: React.FC = () => {
       <div className="mx-auto max-w-6xl rounded-xl bg-white p-6 shadow">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold">Admin · User Roles</h1>
+            <h1>Admin · Users &amp; Access</h1>
             <p className="text-sm text-gray-500">
-              Assign roles and manage paid entitlement expiration dates.
+              See who has access, promote administrators, and manage expiration dates.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -117,18 +153,18 @@ export const AdminUsersPanel: React.FC = () => {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by email, full name, or ID..."
+            placeholder="Search by email, name, organization, or ID..."
             className="w-full max-w-sm rounded border border-gray-300 px-3 py-2 text-sm"
           />
           <select
-            value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value as 'all' | AppRole)}
+            value={accessFilter}
+            onChange={(e) => setAccessFilter(e.target.value as 'all' | AccessStatus)}
             className="rounded border border-gray-300 px-3 py-2 text-sm"
           >
-            <option value="all">All roles</option>
-            {APP_ROLES.map((r) => (
-              <option key={r} value={r}>
-                {r}
+            <option value="all">All access</option>
+            {ACCESS_STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {ACCESS_LABELS[status]}
               </option>
             ))}
           </select>
@@ -146,8 +182,9 @@ export const AdminUsersPanel: React.FC = () => {
               <thead className="bg-gray-50 text-xs uppercase text-gray-500">
                 <tr>
                   <th className="px-4 py-3">User</th>
-                  <th className="px-4 py-3">Role</th>
-                  <th className="px-4 py-3">Paid Expiration</th>
+                  <th>Organization</th>
+                  <th>Access</th>
+                  <th>Expires</th>
                   <th className="px-4 py-3">Joined</th>
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
@@ -155,6 +192,7 @@ export const AdminUsersPanel: React.FC = () => {
               <tbody className="divide-y divide-gray-200">
                 {filteredUsers.map((user) => {
                   const exp = formatPaidExpiration(user);
+                  const access = getAccessStatus(user);
                   return (
                     <tr key={user.id} className="hover:bg-gray-50">
                       <td className="px-4 py-3">
@@ -165,9 +203,12 @@ export const AdminUsersPanel: React.FC = () => {
                           {user.email ?? user.id}
                         </div>
                       </td>
+                      <td>
+                        {user.organization_name ?? '—'}
+                      </td>
                       <td className="px-4 py-3">
-                        <span className="inline-block rounded bg-gray-100 px-2 py-1 font-mono text-xs text-gray-800">
-                          {user.role}
+                        <span>
+                          {ACCESS_LABELS[access]}
                         </span>
                       </td>
                       <td className="px-4 py-3">
@@ -181,6 +222,9 @@ export const AdminUsersPanel: React.FC = () => {
                           {exp.label}
                           {exp.isExpired ? ' (expired)' : ''}
                         </span>
+                        {exp.source && (
+                          <div>{exp.source}</div>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-gray-500">
                         {new Date(user.created_at).toLocaleDateString()}
@@ -191,7 +235,7 @@ export const AdminUsersPanel: React.FC = () => {
                           onClick={() => setSelectedUser(user)}
                           className="rounded border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-100"
                         >
-                          Edit Role
+                          Edit Access
                         </button>
                       </td>
                     </tr>
@@ -208,6 +252,10 @@ export const AdminUsersPanel: React.FC = () => {
           onSave={handleSaveRole}
         />
       </div>
+
+      {/* Organizations and their access codes. Reload the users when one changes,
+          because an organization's expiration date is its members' default. */}
+      <OrganizationsPanel onChanged={() => void loadUsers()} />
     </div>
   );
 };
